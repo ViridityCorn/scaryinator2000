@@ -1,14 +1,32 @@
 import "./App.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import CandyCard from "./components/CandyCard";
 import EventFeed from "./components/EventFeed";
 
 function App() {
-  const [events, setEvents] = useState([
-    { id: 1, timestamp: "18:42", gramsTaken: 35, scareTriggered: true },
-    { id: 2, timestamp: "18:45", gramsTaken: 10, scareTriggered: false },
-    { id: 3, timestamp: "18:51", gramsTaken: 43, scareTriggered: true },
-  ]);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    function loadEvents() {
+      fetch("/events.json")
+        .then((response) => response.json())
+        .then((data) => {
+          setEvents(data);
+          setLoading(false);
+        })
+        .catch((err) => {
+          setError(err.message);
+          setLoading(false);
+        });
+    }
+
+    loadEvents();
+    const id = setInterval(loadEvents, 3000);
+
+    return () => clearInterval(id);
+  }, []);
 
   function handleEvent() {
     const newEvent = {
@@ -17,12 +35,14 @@ function App() {
       gramsTaken: Math.floor(Math.random() * 50 + 5),
       scareTriggered: Math.random() > 0.5,
     };
-    0;
     setEvents([...events, newEvent]);
   }
 
   const startWeight = 1000;
   const totalTaken = events.reduce((sum, event) => sum + event.gramsTaken, 0);
+
+  if (loading) return <p>Loading...</p>;
+  if (error) return <p>Something went wrong: {error}</p>;
 
   return (
     <div>
