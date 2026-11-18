@@ -1,0 +1,31 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "weight_change",
+    "type": "object",
+    "required": [
+        "msg_id",
+        "data"
+    ],
+    "additionalProperties": false,
+    "properties": {
+        "msg_id": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "device_time": {
+            "type": "string"
+        },
+        "data": {
+            "type": "object",
+            "required": [
+                "weight_g"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "weight_g": {
+                    "type": "number"
+                }
+            }
+        }
+    }
+}

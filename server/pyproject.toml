@@ -2,10 +2,10 @@
 name = "scaryinator-server"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = []
-
-[project.scripts]
-scarynator-send = "scaryinator.cli:main"
+dependencies = [
+    "jsonschema>=4.26.0",
+    "paho-mqtt>=2.2.0",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -15,4 +15,4 @@ build-backend = "hatchling.build"
 packages = ["src/scaryinator"]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = ["ruff"]
