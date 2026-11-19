@@ -144,7 +144,11 @@ def on_message(client, userdata, msg):
     log.log(level, "%s %s: %s", status, msg.topic, reason)
 
 
-client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+client = mqtt.Client(
+    mqtt.CallbackAPIVersion.VERSION2,
+    client_id="scaryinator-worker",
+    clean_session=False,
+)
 client.username_pw_set(USER, PASSWORD)
 client.on_connect = on_connect
 client.on_message = on_message
