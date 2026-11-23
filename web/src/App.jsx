@@ -1,7 +1,9 @@
-import "./App.css";
+//import "./App.css";
 import { useState, useEffect } from "react";
 import CandyCard from "./components/CandyCard";
 import EventFeed from "./components/EventFeed";
+import StatsPanel from "./components/StatsPanel";
+import WeightChart from "./components/WeightChart";
 
 function App() {
   const [events, setEvents] = useState([]);
@@ -10,9 +12,10 @@ function App() {
 
   useEffect(() => {
     function loadEvents() {
-      fetch("/events.json")
+      fetch("/events.json", { cache: "no-store" })
         .then((response) => response.json())
         .then((data) => {
+          setError(null);
           setEvents(data);
           setLoading(false);
         })
@@ -23,7 +26,7 @@ function App() {
     }
 
     loadEvents();
-    const id = setInterval(loadEvents, 3000);
+    const id = setInterval(loadEvents, 10000);
 
     return () => clearInterval(id);
   }, []);
@@ -48,6 +51,9 @@ function App() {
     <div>
       <CandyCard grams={startWeight - totalTaken} />
       <EventFeed events={events} />
+      <StatsPanel events={events} />
+      <WeightChart events={events} startWeight={startWeight} />
+      {/*needs to be removed at some point*/}
       <button onClick={handleEvent}>Add fake event</button>
     </div>
   );
