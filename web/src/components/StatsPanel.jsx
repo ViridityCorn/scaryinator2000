@@ -7,9 +7,9 @@ function StatsPanel({ events }) {
   return (
     <div>
       <p>Total events: {totalEvents}</p>
-      <p>Total grams: {totalGrams}</p>
+      <p>Total grams: {totalGrams.toFixed(2)}</p>
       <p>Total scares: {scares}</p>
-      <p>Avarage: {avarage}</p>
+      <p>Average: {avarage}</p>
     </div>
   );
 }

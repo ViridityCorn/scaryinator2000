@@ -1,4 +1,4 @@
-import "./App.css";
+//import "./App.css";
 import { useState, useEffect } from "react";
 import CandyCard from "./components/CandyCard";
 import EventFeed from "./components/EventFeed";

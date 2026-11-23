@@ -9,10 +9,16 @@ function WeightChart({ events, startWeight }) {
   });
 
   return (
-    <LineChart width={500} height={250} data={data}>
-      <XAxis dataKey={"timestamp"} />
-      <YAxis />
-      <Tooltip />
+    <LineChart width={500} height={300} data={data}>
+      <XAxis
+        dataKey={"timestamp"}
+        label={{ value: "Time", position: "insideBottom", offset: -4 }}
+      />
+      <YAxis
+        domain={["auto", "auto"]}
+        label={{ value: "Candy left (g)", angle: -90, position: "insideLeft" }}
+      />
+      <Tooltip formatter={(value) => [value.toFixed(2) + " g", "candy left"]} />
       <Line dataKey="weight" />
     </LineChart>
   );

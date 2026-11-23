@@ -3,7 +3,7 @@ function EventFeed({ events }) {
     <ul>
       {events.map((event) => (
         <li key={event.id}>
-          {event.timestamp}: {event.gramsTaken} g taken,{" "}
+          {event.timestamp}: {event.gramsTaken.toFixed(2)} g taken,{" "}
           {event.scareTriggered ? "scare!" : "no scare"}
         </li>
       ))}
