@@ -2,7 +2,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 
 function toBucket(timestamp) {
   const [hours, minutes] = timestamp.split(":");
-  const start = Math.floor(minutes / 15) * 15;
+  const start = Math.floor(minutes / 1) * 1;
   return `${hours}:${String(start).padStart(2, "0")}`;
 }
 
