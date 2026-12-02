@@ -14,7 +14,7 @@ app = FastAPI(
 def connect():
     # mode=ro: this process can read the database but never change it.
     # timeout=5: wait up to 5 seconds if the worker is writing at that moment.
-    return sqlite3.connect(f"file:{DB_PATH}?mode=rw", uri=True, timeout=5)
+    return sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, timeout=5)
 
 
 @app.get("/api/health")
@@ -80,35 +80,35 @@ def weight_changes(
     ]
 
 
-@app.delete("/api/devices/{device_id}/weight_change")
-def weight_change_deletion(
-    device_id: str,
-    id: int = Query(..., ge=0),
-):
-    with closing(connect()) as db:
-        known = db.execute(
-            "SELECT 1 FROM weight_change WHERE device_id = ? LIMIT 1", (device_id,)
-        ).fetchone()
-        if known is None:
-            raise HTTPException(status_code=404, detail=f"unknown device '{device_id}'")
+# @app.delete("/api/devices/{device_id}/weight_change")
+# def weight_change_deletion(
+#     device_id: str,
+#     id: int = Query(..., ge=0),
+# ):
+#     with closing(connect()) as db:
+#         known = db.execute(
+#             "SELECT 1 FROM weight_change WHERE device_id = ? LIMIT 1", (device_id,)
+#         ).fetchone()
+#         if known is None:
+#             raise HTTPException(status_code=404, detail=f"unknown device '{device_id}'")
 
-        cursor = db.execute(
-            """
-            DELETE FROM weight_change
-            WHERE device_id = ? AND id = ?
-            """,
-            (device_id, id),
-        )
+#         cursor = db.execute(
+#             """
+#             DELETE FROM weight_change
+#             WHERE device_id = ? AND id = ?
+#             """,
+#             (device_id, id),
+#         )
 
-        db.commit()
+#         db.commit()
 
-        if cursor.rowcount == 0:
-            raise HTTPException(
-                status_code=404,
-                detail=f"event '{id}' not found for device '{device_id}'",
-            )
+#         if cursor.rowcount == 0:
+#             raise HTTPException(
+#                 status_code=404,
+#                 detail=f"event '{id}' not found for device '{device_id}'",
+#             )
 
-    return {
-        "result": "success",
-        "deleted_id": id,
-    }
+#     return {
+#         "result": "success",
+#         "deleted_id": id,
+#     }
