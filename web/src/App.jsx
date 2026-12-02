@@ -7,20 +7,21 @@ import RushChart from "./components/RushChart";
 
 // The device we want to retrieve events from
 const DEVICE_ID = "bowl";
-const MIN_DROP = 1;
+const MIN_CHANGE = 1;
 
-function toCandyEvents(measurements) {
+function toChanges(measurements) {
   return measurements
     .map((m, index) => {
       const previous = index === 0 ? m : measurements[index - 1];
-
+      const change = m.weight_g - previous.weight_g;
       return {
         id: m.id,
         timestamp: new Date(m.received_at).toLocaleTimeString("en-GB"),
-        gramsTaken: previous.weight_g - m.weight_g,
+        change,
+        type: change < 0 ? "taken" : "added",
       };
     })
-    .filter((event) => event.gramsTaken >= MIN_DROP);
+    .filter((event) => Math.abs(event.change) >= MIN_CHANGE);
 }
 
 function App() {
@@ -89,7 +90,7 @@ function App() {
 
   const latest = events[events.length - 1];
   const currentWeight = latest ? latest.weight_g : 0;
-  const candyEvents = toCandyEvents(events);
+  const changes = toChanges(events);
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p>Something went wrong: {error}</p>;
@@ -97,10 +98,11 @@ function App() {
   return (
     <div>
       <CandyCard grams={currentWeight} />
-      <EventFeed events={candyEvents} />
-      <StatsPanel events={candyEvents} />
       <WeightChart events={events} />
-      <RushChart events={candyEvents} />
+      <EventFeed events={changes} />
+      <RushChart events={changes} />
+      <StatsPanel events={changes} />
+      {/*<p>{JSON.stringify(changes)}</p>*/}
     </div>
   );
 }

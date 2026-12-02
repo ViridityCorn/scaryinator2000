@@ -7,7 +7,8 @@ function toBucket(timestamp) {
 }
 
 function RushChart({ events }) {
-  const counts = events.reduce((result, event) => {
+  const taken = events.filter((event) => event.type === "taken");
+  const counts = taken.reduce((result, event) => {
     const bucket = toBucket(event.timestamp);
     result[bucket] = (result[bucket] || 0) + 1;
     return result;
@@ -17,6 +18,8 @@ function RushChart({ events }) {
     bucket,
     count,
   }));
+
+  if (data.length === 0) return <p>No rush data yet</p>;
 
   return (
     <BarChart width={500} height={300} data={data}>
