@@ -1,10 +1,16 @@
 import os
 import sqlite3
 from contextlib import closing
+from datetime import UTC, datetime
 
 from fastapi import FastAPI, HTTPException, Query
+from paho.mqtt import MQTTException, publish
 
 DB_PATH = os.environ.get("DB_PATH", "events.db")
+MQTT_HOST = os.environ.get("MQTT_HOST", "panda-pi.local")
+MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883"))
+MQTT_USER = os.environ["MQTT_USER"]
+MQTT_PASSWORD = os.environ["MQTT_PASSWORD"]
 
 app = FastAPI(
     title="Scaryinator API", docs_url="/api/docs", openapi_url="/api/openapi.json"
@@ -79,6 +85,29 @@ def weight_changes(
         for row_id, msg_id, device_time, received_at, weight_g in rows
     ]
 
+
+@app.get("/api/devices/{device_id}/tare")
+def run_tare(device_id: str):
+    if any(char in device_id for char in ("/", "+", "#")):
+        raise HTTPException(status_code=400, detail="invalid device_id")
+
+    topic = f"commands/{device_id}/tare"
+    current_time = datetime.now(UTC).isoformat()
+    try:
+        publish.single(
+            topic,
+            payload=current_time,
+            qos=1,
+            hostname=MQTT_HOST,
+            port=MQTT_PORT,
+            auth={"username": MQTT_USER, "password": MQTT_PASSWORD},
+        )
+    except (OSError, RuntimeError, MQTTException) as err:
+        raise HTTPException(
+            status_code=502, detail="failed to publish tare command"
+        ) from err
+
+    return {"result": "published", "topic": topic, "time": current_time}
 
 # @app.delete("/api/devices/{device_id}/weight_change")
 # def weight_change_deletion(
