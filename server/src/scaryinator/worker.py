@@ -66,9 +66,9 @@ def handle(device_id, event_type, raw):
     if device_id is None:
         return "rejected", "topic must look like events/<device>/<event>", None
 
-    validator = VALIDATORS.get(event_type)
-    if validator is None:
-        return "rejected", f"unknown event type '{event_type}'", None
+    # validator = VALIDATORS.get(event_type)
+    # if validator is None:
+    #     return "rejected", f"unknown event type '{event_type}'", None
 
     try:
         body = json.loads(raw, parse_constant=reject_constant)
