@@ -93,7 +93,7 @@ def run_tare(device_id: str):
     if not MQTT_USER or not MQTT_PASSWORD:
         raise HTTPException(status_code=503, detail="MQTT credentials are not configured")
 
-    topic = f"commands/{device_id}/tare"
+    topic = f"events/{device_id}/tare"
     current_time = datetime.now(UTC).isoformat()
     try:
         publish.single(
