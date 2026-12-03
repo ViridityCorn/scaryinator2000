@@ -20,8 +20,8 @@ DB_PATH = os.environ.get("DB_PATH", "events.db")
 PACKAGE_DIR = Path(__file__).parent
 MIGRATIONS_DIR = PACKAGE_DIR / "migrations"
 
-# One validator per event type, loaded once at startup. The event name in the
-# topic is looked up in this dictionary, never used to build a file path.
+# One validator per event type, loaded once at startup. Only registered event
+# types are used as database table names.
 VALIDATORS = {
     path.stem: Draft202012Validator(json.loads(path.read_text()))
     for path in (PACKAGE_DIR / "schemas").glob("*.json")
@@ -67,8 +67,8 @@ def handle(device_id, event_type, raw):
         return "rejected", "topic must look like events/<device>/<event>", None
 
     validator = VALIDATORS.get(event_type)
-    # if validator is None:
-    #     return "rejected", f"unknown event type '{event_type}'", None
+    if validator is None:
+        return "accepted", f"unknown event type '{event_type}'; stored raw only", None
 
     try:
         body = json.loads(raw, parse_constant=reject_constant)
