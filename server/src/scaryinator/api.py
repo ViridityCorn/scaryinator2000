@@ -9,8 +9,8 @@ from paho.mqtt import MQTTException, publish
 DB_PATH = os.environ.get("DB_PATH", "events.db")
 MQTT_HOST = os.environ.get("MQTT_HOST", "panda-pi.local")
 MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883"))
-MQTT_USER = os.environ["MQTT_USER"]
-MQTT_PASSWORD = os.environ["MQTT_PASSWORD"]
+MQTT_USER = os.environ.get("MQTT_USER")
+MQTT_PASSWORD = os.environ.get("MQTT_PASSWORD")
 
 app = FastAPI(
     title="Scaryinator API", docs_url="/api/docs", openapi_url="/api/openapi.json"
@@ -90,6 +90,8 @@ def weight_changes(
 def run_tare(device_id: str):
     if any(char in device_id for char in ("/", "+", "#")):
         raise HTTPException(status_code=400, detail="invalid device_id")
+    if not MQTT_USER or not MQTT_PASSWORD:
+        raise HTTPException(status_code=503, detail="MQTT credentials are not configured")
 
     topic = f"commands/{device_id}/tare"
     current_time = datetime.now(UTC).isoformat()
