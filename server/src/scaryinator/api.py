@@ -1,3 +1,4 @@
+import logging
 import os
 import sqlite3
 from contextlib import closing
@@ -11,6 +12,7 @@ MQTT_HOST = os.environ.get("MQTT_HOST", "panda-pi.local")
 MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883"))
 MQTT_USER = os.environ.get("MQTT_USER")
 MQTT_PASSWORD = os.environ.get("MQTT_PASSWORD")
+log = logging.getLogger("api")
 
 app = FastAPI(
     title="Scaryinator API", docs_url="/api/docs", openapi_url="/api/openapi.json"
@@ -97,6 +99,7 @@ def run_tare(device_id: str):
 
     topic = f"events/{device_id}/tare"
     current_time = datetime.now(UTC).isoformat()
+    log.info("publishing tare command to %s via %s:%s", topic, MQTT_HOST, MQTT_PORT)
     try:
         publish.single(
             topic,
@@ -107,8 +110,10 @@ def run_tare(device_id: str):
             auth={"username": MQTT_USER, "password": MQTT_PASSWORD},
         )
     except (OSError, RuntimeError, MQTTException) as err:
+        log.exception("failed to publish tare command to %s", topic)
         raise HTTPException(
             status_code=502, detail="failed to publish tare command"
         ) from err
 
+    log.info("tare publish completed for %s", topic)
     return {"result": "published", "topic": topic, "time": current_time}
