@@ -91,7 +91,9 @@ def run_tare(device_id: str):
     if any(char in device_id for char in ("/", "+", "#")):
         raise HTTPException(status_code=400, detail="invalid device_id")
     if not MQTT_USER or not MQTT_PASSWORD:
-        raise HTTPException(status_code=503, detail="MQTT credentials are not configured")
+        raise HTTPException(
+            status_code=503, detail="MQTT credentials are not configured"
+        )
 
     topic = f"events/{device_id}/tare"
     current_time = datetime.now(UTC).isoformat()
@@ -110,36 +112,3 @@ def run_tare(device_id: str):
         ) from err
 
     return {"result": "published", "topic": topic, "time": current_time}
-
-# @app.delete("/api/devices/{device_id}/weight_change")
-# def weight_change_deletion(
-#     device_id: str,
-#     id: int = Query(..., ge=0),
-# ):
-#     with closing(connect()) as db:
-#         known = db.execute(
-#             "SELECT 1 FROM weight_change WHERE device_id = ? LIMIT 1", (device_id,)
-#         ).fetchone()
-#         if known is None:
-#             raise HTTPException(status_code=404, detail=f"unknown device '{device_id}'")
-
-#         cursor = db.execute(
-#             """
-#             DELETE FROM weight_change
-#             WHERE device_id = ? AND id = ?
-#             """,
-#             (device_id, id),
-#         )
-
-#         db.commit()
-
-#         if cursor.rowcount == 0:
-#             raise HTTPException(
-#                 status_code=404,
-#                 detail=f"event '{id}' not found for device '{device_id}'",
-#             )
-
-#     return {
-#         "result": "success",
-#         "deleted_id": id,
-#     }
