@@ -94,6 +94,11 @@ def handle(device_id, event_type, raw):
         "received_at": now_utc(),
         **body["data"],
     }
+
+    # Make sure all weights are over 0 as values beneath 0 does not make sense
+    if "weight_g" in row:
+        row["weight_g"] = max(0, row["weight_g"])
+
     columns = ", ".join(row)
     placeholders = ", ".join("?" for _ in row)
     cursor = db.execute(
