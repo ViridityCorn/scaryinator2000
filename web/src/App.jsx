@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import CandyCard from "./components/CandyCard";
+import "./App.css";
 import WeightChart from "./components/WeightChart";
 import EventFeed from "./components/EventFeed";
 import StatsPanel from "./components/StatsPanel";
@@ -17,6 +17,7 @@ function toChanges(measurements) {
       return {
         id: m.id,
         timestamp: new Date(m.received_at).toLocaleTimeString("en-GB"),
+        receivedAt: m.received_at,
         change,
         type: change < 0 ? "taken" : "added",
       };
@@ -28,6 +29,7 @@ function App() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [lastChecked, setLastChecked] = useState(null);
 
   useEffect(() => {
     // Keep track of the latest event we've received.
@@ -63,6 +65,7 @@ function App() {
         }
 
         setError(null);
+        setLastChecked(new Date());
       } catch (err) {
         if (active) {
           setError(err.message);
@@ -96,13 +99,23 @@ function App() {
   if (error) return <p>Something went wrong: {error}</p>;
 
   return (
-    <div>
-      <CandyCard grams={currentWeight} />
-      <WeightChart events={events} />
-      <EventFeed events={changes} />
-      <RushChart events={changes} />
-      <StatsPanel events={changes} />
-      {/*<p>{JSON.stringify(changes)}</p>*/}
+    <div className="dashboard">
+      <div className="card stats">
+        <StatsPanel
+          events={changes}
+          currentWeight={currentWeight}
+          lastUpdated={lastChecked}
+        />
+      </div>
+      <div className="card">
+        <WeightChart events={events} />
+      </div>
+      <div className="table-area">
+        <EventFeed events={changes} />
+      </div>
+      <div className="card">
+        <RushChart events={changes} />
+      </div>
     </div>
   );
 }
