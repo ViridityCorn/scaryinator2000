@@ -19,6 +19,8 @@ PASSWORD = os.environ["MQTT_PASSWORD"]
 DB_PATH = os.environ.get("DB_PATH", "events.db")
 WEIGHT_SETTLE_SECONDS = 1.0  # Wait this long after the last reading before saving.
 MIN_WEIGHT_CHANGE_G = 1.0  # Ignore settled changes smaller than this.
+ACTUATION_THRESHOLD_G = 20.0  # Trigger when stored weight drops by more than this.
+ACTUATION_DURATION_SECONDS = 5.0
 
 PACKAGE_DIR = Path(__file__).parent
 MIGRATIONS_DIR = PACKAGE_DIR / "migrations"
@@ -59,6 +61,65 @@ def now_utc():
 # Each entry holds (row, timer, token, message ID); the token rejects stale timers.
 pending_weight_changes = {}
 pending_weight_changes_lock = threading.Lock()
+# Each device maps to its deactivation timer and a token that identifies that timer.
+active_actuations = {}
+active_actuations_lock = threading.Lock()
+
+
+def publish_actuator_command(device_id, command):
+    """Publish an actuator state command to the device's actuation topic."""
+    topic = f"events/{device_id}/actuation"
+    result = client.publish(topic, command, qos=1)
+    if result.rc != mqtt.MQTT_ERR_SUCCESS:
+        log.error("failed to publish %s to %s: rc=%s", command, topic, result.rc)
+    else:
+        log.info("queued %s to %s (mid=%s)", command, topic, result.mid)
+
+
+def on_publish(client, userdata, mid, reason_code, properties):
+    """Log when the broker acknowledges an outgoing QoS 1 message."""
+    log.info("broker acknowledged MQTT publish (mid=%s, reason=%s)", mid, reason_code)
+
+
+def deactivate_actuator(device_id, token):
+    """Turn off the actuator only if this is still its current timer."""
+    with active_actuations_lock:
+        active = active_actuations.get(device_id)
+        if active is None or active[1] is not token:
+            return
+
+        active_actuations.pop(device_id)
+        publish_actuator_command(device_id, "DEACTUATE")
+
+
+def activate_actuator(device_id):
+    """Activate the device, extending the active period if it is already on."""
+    with active_actuations_lock:
+        active = active_actuations.get(device_id)
+        if active is None:
+            log.info(
+                "starting actuation for %s for %.2f seconds",
+                device_id,
+                ACTUATION_DURATION_SECONDS,
+            )
+            publish_actuator_command(device_id, "ACTUATE")
+        else:
+            log.info(
+                "extending actuation for %s by %.2f seconds",
+                device_id,
+                ACTUATION_DURATION_SECONDS,
+            )
+            active[0].cancel()
+
+        token = object()
+        timer = threading.Timer(
+            ACTUATION_DURATION_SECONDS,
+            deactivate_actuator,
+            args=(device_id, token),
+        )
+        active_actuations[device_id] = (timer, token)
+        timer.daemon = True
+        timer.start()
 
 
 def store_pending_weight_change(device_id, token):
@@ -72,31 +133,64 @@ def store_pending_weight_change(device_id, token):
     connection = None
     try:
         connection = sqlite3.connect(DB_PATH)
+        # Compare with the last saved weight, not with transient messages.
         previous = connection.execute(
             "SELECT weight_g FROM weight_change "
             "WHERE device_id = ? ORDER BY id DESC LIMIT 1",
             (device_id,),
         ).fetchone()
         reason = "stored"
-        # Check that weight change is above threshold
+        # This stays false unless a new event is stored with a large enough drop.
+        should_actuate = False
+        # Apply the minimum delta for storing settled weights.
         if previous is not None:
             change = abs(row["weight_g"] - previous[0])
             if change == 0:
                 reason = "unchanged"
             elif change < MIN_WEIGHT_CHANGE_G:
                 reason = (
-                    f"change {change:.3f}g below {MIN_WEIGHT_CHANGE_G:.3f}g threshold"
+                    f"change {change:.2f}g below {MIN_WEIGHT_CHANGE_G:.2f}g threshold"
                 )
 
         if reason == "stored":
             columns = ", ".join(row)
             placeholders = ", ".join("?" for _ in row)
+            # Duplicate message IDs are ignored and must not trigger the actuator.
             cursor = connection.execute(
                 f"INSERT OR IGNORE INTO weight_change ({columns}) VALUES ({placeholders})",
                 list(row.values()),
             )
             if cursor.rowcount != 1:
-                reason = "already stored"
+                reason = "duplicate msg_id; already stored"
+            elif previous is None:
+                log.info(
+                    "actuation skipped for %s: no previous stored weight to compare",
+                    device_id,
+                )
+            else:
+                # A negative delta is a drop; it must exceed the threshold to actuate.
+                weight_delta = row["weight_g"] - previous[0]
+                should_actuate = weight_delta < -ACTUATION_THRESHOLD_G
+                if should_actuate:
+                    log.info(
+                        "actuation triggered for %s: %.2fg -> %.2fg "
+                        "(drop %.2fg > %.2fg threshold)",
+                        device_id,
+                        previous[0],
+                        row["weight_g"],
+                        -weight_delta,
+                        ACTUATION_THRESHOLD_G,
+                    )
+                else:
+                    log.info(
+                        "no actuation for %s: %.2fg -> %.2fg "
+                        "(delta %+.2fg; requires a drop > %.2fg)",
+                        device_id,
+                        previous[0],
+                        row["weight_g"],
+                        weight_delta,
+                        ACTUATION_THRESHOLD_G,
+                    )
 
         connection.execute(
             "UPDATE messages SET reason = ? WHERE id = ?",
@@ -104,9 +198,21 @@ def store_pending_weight_change(device_id, token):
         )
         connection.commit()
         if reason == "stored":
-            log.info("stored settled weight for %s: %.3fg", device_id, row["weight_g"])
+            log.info(
+                "stored settled weight for %s (msg_id=%s): %.2fg",
+                device_id,
+                row["msg_id"],
+                row["weight_g"],
+            )
         else:
-            log.info("settled weight for %s: %s", device_id, reason)
+            log.info(
+                "settled weight for %s (msg_id=%s): %s",
+                device_id,
+                row["msg_id"],
+                reason,
+            )
+        if should_actuate:
+            activate_actuator(device_id)
     except sqlite3.Error:
         log.exception("failed to store settled weight for %s", device_id)
     finally:
@@ -223,7 +329,7 @@ def record_message(
 
 
 def on_connect(client, userdata, flags, reason_code, properties):
-    log.info("connected to broker: %s", reason_code)
+    log.info("connected to broker %s:%s: %s", HOST, PORT, reason_code)
     client.subscribe("events/#", qos=1)
 
 
@@ -242,6 +348,7 @@ def on_message(client, userdata, msg):
     message_record_id = record_message(
         received_at, msg.topic, raw, device_id, event_type, msg_id, status, reason
     )
+    # Start the settle timer only after its messages-table row has an ID.
     if status == "accepted" and reason == "settling":
         start_pending_weight_change(device_id, msg_id, message_record_id)
 
@@ -257,5 +364,6 @@ client = mqtt.Client(
 client.username_pw_set(USER, PASSWORD)
 client.on_connect = on_connect
 client.on_message = on_message
+client.on_publish = on_publish
 client.connect(HOST, PORT)
 client.loop_forever()
