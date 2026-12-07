@@ -31,20 +31,44 @@ function StatsPanel({ events, currentWeight, lastUpdated }) {
   }
 
   return (
-    <div>
-      <p>Candy left: {currentWeight.toFixed(2)} g</p>
-      <p>Run out at: {runOutAt}</p>
+    <div className="overview">
+      <div className="hero">
+        <div>
+          <p className="label">Candy left</p>
+          <p className="value">{currentWeight.toFixed(2)} g</p>
+        </div>
+        <div>
+          <p className="label">Run out at</p>
+          <p className="value">{runOutAt}</p>
+        </div>
+      </div>
 
-      {/* <p>Total scares: {scares}</p> */}
-      <p>Average: {avarage.toFixed(2)}</p>
-      <p>Total events: {totalEvents}</p>
-      <p>Total grams taken: {totalGrams.toFixed(2)}</p>
-      <p>Last candy taken: {lastTaken ? lastTaken.timestamp : "-"}</p>
-      <p>
-        Last updated:{" "}
-        {lastUpdated ? lastUpdated.toLocaleTimeString("en-GB") : "-"}
-      </p>
-      <button>Tare</button>
+      <div className="tiles">
+        <div>
+          <p className="label">Average</p>
+          <p className="small-value">{avarage.toFixed(2)} g</p>
+        </div>
+        <div>
+          <p className="label">Total events</p>
+          <p className="small-value">{totalEvents}</p>
+        </div>
+        <div>
+          <p className="label">Total grams taken</p>
+          <p className="small-value">{totalGrams.toFixed(2)} g</p>
+        </div>
+        <div>
+          <p className="label">Last candy taken</p>
+          <p className="small-value">{lastTaken ? lastTaken.timestamp : "–"}</p>
+        </div>
+      </div>
+
+      <div className="footer">
+        <p className="label">
+          Last updated{" "}
+          {lastUpdated ? lastUpdated.toLocaleTimeString("en-GB") : "–"}
+        </p>
+        <button className="tare">Tare</button>
+      </div>
     </div>
   );
 }

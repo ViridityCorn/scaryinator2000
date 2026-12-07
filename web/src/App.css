@@ -1,4 +1,15 @@
 /* The page never scrolls: it is exactly as tall as the window */
+:root {
+  --page: #150050;
+  --card: #000000;
+  --line: #610094;
+  --line-soft: #3f0071;
+  --text: #fff75a;
+  --accent: #e68014;
+  --button: #872717;
+  --button-hover: #ad460b;
+}
+
 html,
 body,
 #root {
@@ -7,8 +18,8 @@ body,
 }
 
 body {
-  background: #000000;
-  color: #fff75a;
+  background: var(--page);
+  color: var(--accent);
   font-family: system-ui, sans-serif;
   overflow: hidden;
 }
@@ -19,16 +30,16 @@ body {
   box-sizing: border-box;
   padding: 24px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 2fr 3fr;
   grid-template-rows: 1fr 1fr;
   gap: 24px;
 }
 
 /* The rounded boxes */
 .card {
-  background: #150050;
-  border: 2px solid #610094;
-  border-radius: 40px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 12px;
   padding: 20px 28px;
   box-sizing: border-box;
   min-width: 0;
@@ -41,17 +52,47 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  text-align: center;
 }
-.stats p {
-  margin: 4px 0;
+.overview {
+  width: 100%;
 }
-.stats .big {
-  font-size: 2rem;
+.overview p {
+  margin: 0;
+}
+.overview .label {
+  font-size: 0.85rem;
+  color: rgba(255, 247, 90, 0.7);
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #3f0071;
+}
+.overview .value {
+  font-size: 2.2rem;
   color: #e68014;
+  margin-top: 4px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 16px;
+  padding: 20px 0;
+}
+.overview .small-value {
+  font-size: 1.2rem;
+  margin-top: 2px;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #3f0071;
+  padding-top: 16px;
 }
 .tare {
-  margin-top: 12px;
   padding: 6px 28px;
   background: #872717;
   color: #fff75a;
@@ -63,30 +104,79 @@ body {
   background: #ad460b;
 }
 
-/* Table: this box scrolls, the page does not */
+/* The rounded, bordered box around the table. It scrolls, the page doesn't */
 .table-area {
   min-height: 0;
   overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  scrollbar-width: none;
 }
+.table-area::-webkit-scrollbar {
+  display: none;
+}
+
 table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
 }
+
+/* Header row stays visible while the rows scroll */
 th {
   position: sticky;
   top: 0;
-  background: #610094;
-  color: #fff75a;
-}
-th,
-td {
-  padding: 10px 14px;
+  height: 40px;
+  padding: 0 16px;
+  background: var(--card);
+  color: var(--text);
+  font-weight: 1000;
   text-align: left;
-  border-bottom: 1px solid #3f0071;
+  border-bottom: 1px solid var(--line);
 }
-td.taken {
-  color: #e68014;
+
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line-soft);
 }
-td.added {
-  color: #fff75a;
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background: var(--line-soft);
+}
+
+/* Numbers line up on the right, like the Amount column in the example */
+th:last-child,
+td:last-child {
+  text-align: right;
+}
+
+/* Scrollable chart with a fixed Y axis */
+.chart-scroll {
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-color: var(--line) var(--card);
+}
+.chart-inner {
+  display: flex;
+  height: 100%;
+  min-width: 100%;
+}
+.chart-y {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  width: 60px; /* must match Y_AXIS_WIDTH in the chart files */
+  background: var(--card);
+}
+.chart-main {
+  flex: 1;
+  min-width: 0;
 }
