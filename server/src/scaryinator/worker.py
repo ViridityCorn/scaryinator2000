@@ -18,7 +18,7 @@ USER = os.environ["MQTT_USER"]
 PASSWORD = os.environ["MQTT_PASSWORD"]
 DB_PATH = os.environ.get("DB_PATH", "events.db")
 WEIGHT_SETTLE_SECONDS = 1.0  # Wait this long after the last reading before saving.
-MIN_WEIGHT_CHANGE_G = 1.0  # Ignore settled changes smaller than this.
+MIN_WEIGHT_CHANGE_G = 0  # Ignore settled changes smaller than this.
 ACTUATION_THRESHOLD_G = 20.0  # Trigger when stored weight drops by more than this.
 ACTUATION_DURATION_SECONDS = 5.0
 
