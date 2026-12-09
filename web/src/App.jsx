@@ -105,6 +105,7 @@ function App() {
           events={changes}
           currentWeight={currentWeight}
           lastUpdated={lastChecked}
+          deviceId={DEVICE_ID}
         />
       </div>
       <div className="card">

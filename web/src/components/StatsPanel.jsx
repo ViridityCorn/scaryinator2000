@@ -1,4 +1,4 @@
-function StatsPanel({ events, currentWeight, lastUpdated }) {
+function StatsPanel({ events, currentWeight, lastUpdated, deviceId }) {
   const taken = events.filter((event) => event.type === "taken");
 
   const totalEvents = taken.length;
@@ -27,6 +27,20 @@ function StatsPanel({ events, currentWeight, lastUpdated }) {
         hour: "2-digit",
         minute: "2-digit",
       });
+    }
+  }
+
+  async function handleTare() {
+    try {
+      const response = await fetch(
+        `/api/devices/${encodeURIComponent(deviceId)}/tare`,
+      );
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status}`);
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      window.alert(`Tare failed: ${message}`);
     }
   }
 
@@ -67,7 +81,9 @@ function StatsPanel({ events, currentWeight, lastUpdated }) {
           Last updated{" "}
           {lastUpdated ? lastUpdated.toLocaleTimeString("en-GB") : "–"}
         </p>
-        <button className="tare">Tare</button>
+        <button className="tare" onClick={handleTare}>
+          Tare
+        </button>
       </div>
     </div>
   );
